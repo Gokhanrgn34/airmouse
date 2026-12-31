@@ -25,7 +25,14 @@ Bilgisayara / telefona / tablete / TV'ye program kurmak gerekmez.
 2. Bilgisayarda / diğer telefonda Bluetooth > yeni cihaz ekle > telefonunuzu (veya saatinizi) seçin.
 3. Daha önce eşleşmiş cihazlarda bağlanmazsa eşleşmeyi iki tarafta da silip 1-2'yi tekrarlayın.
 
-Uygulama açık ve ekranda olmalıdır (Android arka planda fare kaydını kapatır).
+Bağlantı arka planda bildirimle korunur; kapatmak için bildirimdeki "Kapat"a basın.
+
+## Saatten kendi telefonunu kontrol
+1. Telefonda Air Mouse > Ayar > "Saatten bu telefonu kontrol: izni aç" > Air Mouse'u açın.
+   Android "kısıtlanmış ayar" derse: telefon Ayarlar > Uygulamalar > Air Mouse > ⋮ > Kısıtlanmış ayarlara izin ver.
+2. Saatte Air Mouse > Cihaz bağla > "📱 Kendi telefonum".
+
+Telefon ve saat APK'ları aynı sürümden kurulmalıdır (aynı imza gerekir).
 
 ## Saate kurulum
 Saatte: Ayarlar > Saat hakkında > Yazılım bilgisi > "Yazılım sürümü"ne 7 kez dokunun >

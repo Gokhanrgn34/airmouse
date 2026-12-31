@@ -40,19 +40,31 @@ class WatchActivity : Activity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun requestBluetooth() {
-        if (!hasBluetooth()) requestPermissions(
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE), 1
-        )
+        val wanted = mutableListOf<String>()
+        if (!hasBluetooth()) {
+            wanted.add(Manifest.permission.BLUETOOTH_CONNECT)
+            wanted.add(Manifest.permission.BLUETOOTH_ADVERTISE)
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (wanted.isNotEmpty()) requestPermissions(wanted.toTypedArray(), 1)
+    }
+
+    private fun connectStart() {
+        KeepAliveService.start(this)
+        Hid.start(this)
+        if (prefs.bool("telefonModu", false)) PhoneLink.connect(this)
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
-        if (hasBluetooth()) Hid.start(this)
+        if (hasBluetooth()) connectStart()
     }
 
     override fun onResume() {
         super.onResume()
         Hid.onChange = { status?.text = Hid.status }
-        if (hasBluetooth()) Hid.start(this)
+        if (hasBluetooth()) connectStart()
         status?.text = Hid.status
         if (page == "hava") show("hava")
     }
@@ -275,10 +287,16 @@ class WatchActivity : Activity() {
         Hid.start(this)
         val items = Hid.bonded().map { d ->
             Item(Hid.name(d) + if (d == Hid.host) " ✓" else "") {
+                prefs.set("telefonModu", false)
                 Hid.connect(d)
                 show("ana")
             }
         }.toMutableList()
+        items.add(0, Item("📱 Kendi telefonum") {
+            prefs.set("telefonModu", true)
+            PhoneLink.connect(this)
+            show("ana")
+        })
         items.add(Item("➕ Yeni eşleştir") {
             startActivity(
                 Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
@@ -286,6 +304,7 @@ class WatchActivity : Activity() {
             )
         })
         items.add(Item("Bağlantıyı kes") {
+            prefs.set("telefonModu", false)
             Hid.disconnect()
             show("ana")
         })

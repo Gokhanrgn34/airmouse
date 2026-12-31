@@ -30,8 +30,10 @@ object Hid {
 
     var host: BluetoothDevice? = null
         private set
-    var status = "Hazırlanıyor…"
-        private set
+    private var bluetoothStatus = "Hazırlanıyor…"
+    private var relayText = ""
+    private var relay: ((Int, ByteArray) -> Unit)? = null
+    val status get() = if (relay != null) relayText else bluetoothStatus
     var onChange: (() -> Unit)? = null
 
     private var buttons = 0
@@ -42,8 +44,21 @@ object Hid {
     private val typing = ArrayDeque<Pair<Int, Int>>()
     private var typingActive = false
 
+    /** Bluetooth yerine başka bir yoldan gönder (saatten kendi telefonuna). */
+    fun useRelay(text: String, sender: (Int, ByteArray) -> Unit) {
+        host?.let { hid?.disconnect(it) }
+        prefs?.set("sonCihaz", "")
+        relay = sender
+        relayStatus(text)
+    }
+
+    fun relayStatus(text: String) {
+        relayText = text
+        main.post { onChange?.invoke() }
+    }
+
     private fun update(text: String) {
-        status = text
+        bluetoothStatus = text
         main.post { onChange?.invoke() }
     }
 
@@ -137,6 +152,7 @@ object Hid {
         try { d.name ?: d.address } catch (e: SecurityException) { d.address }
 
     fun connect(device: BluetoothDevice) {
+        relay = null
         val h = hid ?: return update("Henüz hazır değil")
         host?.let { if (it != device) h.disconnect(it) }
         update("Bağlanıyor: ${name(device)}")
@@ -144,11 +160,14 @@ object Hid {
     }
 
     fun disconnect() {
+        relay = null
+        main.post { onChange?.invoke() }
         prefs?.set("sonCihaz", "")
         host?.let { hid?.disconnect(it) }
     }
 
     private fun send(id: Int, data: ByteArray) {
+        relay?.let { return it(id, data) }
         val d = host ?: return
         hid?.sendReport(d, id, data)
     }

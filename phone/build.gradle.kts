@@ -33,5 +33,6 @@ android {
 }
 dependencies {
     implementation(project(":core"))
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")
     implementation("com.google.mediapipe:tasks-vision:0.10.14")
 }

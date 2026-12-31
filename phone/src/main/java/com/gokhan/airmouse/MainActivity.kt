@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.Settings
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -86,21 +87,33 @@ class MainActivity : Activity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun requestBluetooth() {
-        if (!hasBluetooth()) requestPermissions(
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE), 1
-        )
+        val wanted = mutableListOf<String>()
+        if (!hasBluetooth()) {
+            wanted.add(Manifest.permission.BLUETOOTH_CONNECT)
+            wanted.add(Manifest.permission.BLUETOOTH_ADVERTISE)
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) wanted.add(Manifest.permission.POST_NOTIFICATIONS)
+        if (wanted.isNotEmpty()) requestPermissions(wanted.toTypedArray(), 1)
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         if (code == 2) {
             if (tab == 2) show(2)
-        } else if (hasBluetooth()) Hid.start(this) else status.text = "Bluetooth izni gerekli"
+        } else if (hasBluetooth()) {
+            KeepAliveService.start(this)
+            Hid.start(this)
+        } else status.text = "Bluetooth izni gerekli"
     }
 
     override fun onResume() {
         super.onResume()
         Hid.onChange = { status.text = Hid.status }
-        if (hasBluetooth()) Hid.start(this)
+        if (hasBluetooth()) {
+            KeepAliveService.start(this)
+            Hid.start(this)
+        }
         status.text = Hid.status
         keepScreen()
         if (tab == 1 || tab == 2) show(tab)
@@ -421,6 +434,9 @@ class MainActivity : Activity() {
                 motion.stop()
                 Toast.makeText(this, "Kalibrasyon tamam", Toast.LENGTH_SHORT).show()
             }
+        })
+        page.addView(button("Saatten bu telefonu kontrol: izni aç") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         })
         page.addView(button("Yeni sürümü indir") { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(APK_URL))) })
         val version = packageManager.getPackageInfo(packageName, 0).versionName
