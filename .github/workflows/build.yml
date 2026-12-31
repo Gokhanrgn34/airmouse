@@ -28,7 +28,7 @@ jobs:
             echo "$KS" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/airmouse.jks"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/airmouse.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::KEYSTORE_BASE64 / KEYSTORE_PASSWORD eklenmemiş: sadece derleme denenecek, APK yayınlanmayacak."
+            echo "::warning::KEYSTORE_BASE64 / KEYSTORE_PASSWORD eklenmemiş: geçici imzalı test sürümü yayınlanacak."
           fi
       - run: gradle assembleRelease --stacktrace
         env:
@@ -42,3 +42,12 @@ jobs:
           gh release create "v1.0.${{ github.run_number }}" airmouse-telefon.apk airmouse-saat.apk \
             --title "Air Mouse 1.0.${{ github.run_number }}" --latest \
             --notes "airmouse-telefon.apk telefona, airmouse-saat.apk saate kurulur. Eski sürümü silmeden üstüne kurulabilir."
+      - name: Test sürümü yayınla (imza secret'ları yokken)
+        if: env.KEYSTORE_FILE == ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cp phone/build/outputs/apk/release/phone-release.apk airmouse-telefon-test.apk
+          cp wear/build/outputs/apk/release/wear-release.apk airmouse-saat-test.apk
+          gh release create "test-${{ github.run_number }}" airmouse-telefon-test.apk airmouse-saat-test.apk \
+            --prerelease --title "Test ${{ github.run_number }}" \
+            --notes "Geçici imzalı test sürümü. Kalıcı sürüme geçerken bir kez silmek gerekir."

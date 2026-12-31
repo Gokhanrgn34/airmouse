@@ -23,7 +23,7 @@ android {
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.findByName("sabit")
+            signingConfig = signingConfigs.findByName("sabit") ?: signingConfigs.getByName("debug")
             isMinifyEnabled = false
         }
     }
