@@ -65,8 +65,8 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
             folded && d(8, 0) < d(5, 0) * 1.1f -> Pose.DUR
             folded && (thumbIndex > 0.45f || pose == Pose.ZOOM) -> Pose.ZOOM
             !folded && touching(8, pose == Pose.SOL) -> Pose.SOL
-            touching(12, pose == Pose.SAG) -> Pose.SAG
-            touching(16, pose == Pose.CIFT) -> Pose.CIFT
+            !folded && touching(12, pose == Pose.SAG) -> Pose.SAG
+            !folded && touching(16, pose == Pose.CIFT) -> Pose.CIFT
             open(8) && middle && !ring && !pinky -> Pose.KAYDIR
             else -> Pose.IMLEC
         }

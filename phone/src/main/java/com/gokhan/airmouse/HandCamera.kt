@@ -24,7 +24,7 @@ import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
 
 /**
- * Ön kamera + el takibi. Görüntü telefondan dışarı çıkmaz, kaydedilmez.
+ * Ön kamera + el takibi. Görüntü kaydedilmez, telefonda işlenir.
  * Önizleme 3:4 oranında çizilir, üstüne elin eklem noktaları gösterilir.
  */
 @SuppressLint("ViewConstructor", "MissingPermission")

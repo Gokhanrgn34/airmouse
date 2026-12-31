@@ -265,7 +265,7 @@ class MainActivity : Activity() {
     private fun cameraPage(): View {
         val page = column()
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            page.addView(label("El hareketleriyle kontrol için ön kamera izni gerekli. Görüntü kaydedilmez, telefondan çıkmaz."))
+            page.addView(label("El hareketleriyle kontrol için ön kamera izni gerekli. Görüntü kaydedilmez, telefonun içinde işlenir."))
             page.addView(button("Kamera izni ver") { requestPermissions(arrayOf(Manifest.permission.CAMERA), 2) })
             return page
         }
