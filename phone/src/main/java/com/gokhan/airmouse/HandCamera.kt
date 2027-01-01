@@ -18,6 +18,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import android.widget.FrameLayout
+import com.gokhan.airmouse.core.Hid
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.vision.core.RunningMode
@@ -28,12 +29,19 @@ import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker
  * Önizleme 3:4 oranında çizilir, üstüne elin eklem noktaları gösterilir.
  */
 @SuppressLint("ViewConstructor", "MissingPermission")
-class HandCamera(context: Context, private val message: (String) -> Unit) :
+class HandCamera(
+    context: Context,
+    private var onPhone: Boolean,
+    private val message: (String) -> Unit
+) :
     FrameLayout(context), TextureView.SurfaceTextureListener {
 
     private val main = Handler(Looper.getMainLooper())
     private val preview = TextureView(context)
-    private val gestures = HandGestures(context, false, message)
+    private val gestures = HandGestures(context, onPhone) {
+        message(it)
+        if (onPhone) AirMouseService.instance?.showInfo(it)
+    }
     private var points: List<Pair<Float, Float>> = emptyList()
     private val dots = object : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.GREEN }
@@ -97,6 +105,7 @@ class HandCamera(context: Context, private val message: (String) -> Unit) :
                         if (!running) return@post
                         points = hand ?: emptyList()
                         dots.invalidate()
+                        if (onPhone && hand != null) AirMouseService.instance?.showCursor()
                         gestures.update(hand)
                     }
                 }
@@ -104,6 +113,10 @@ class HandCamera(context: Context, private val message: (String) -> Unit) :
                 .build()
             landmarker = HandLandmarker.createFromOptions(context, options)
             running = true
+            // Bilgisayar bağlı değilse imleç bu telefonun ekranında gezer
+            if (onPhone) Hid.useRelay("Kamera: bu telefon") { id, data ->
+                AirMouseService.instance?.handle(byteArrayOf(id.toByte()) + data)
+            }
             openCamera(surface)
             main.post(frame)
         } catch (e: Exception) {
@@ -159,6 +172,11 @@ class HandCamera(context: Context, private val message: (String) -> Unit) :
         landmarker = null
         gestures.reset()
         points = emptyList()
+        if (onPhone) {
+            onPhone = false
+            Hid.disconnect()
+            AirMouseService.instance?.hideAll()
+        }
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}

@@ -303,17 +303,22 @@ class MainActivity : Activity() {
                 "🤙 yalnız serçe parmak: geri · açık eli savur: kaydır / son uygulamalar / ana ekran"))
             return page
         }
+        if (AirMouseService.instance == null) {
+            page.addView(button("Ekranda imleç için izni aç") {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            })
+        }
         val info = label("Kamera açılıyor…", 18f)
         info.gravity = Gravity.CENTER
         page.addView(info)
-        val camera = HandCamera(this) { info.text = it }
+        val camera = HandCamera(this, Hid.host == null && AirMouseService.instance != null) { info.text = it }
         handCamera = camera
         val holder = FrameLayout(this)
         holder.addView(camera, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
         page.addView(holder, LinearLayout.LayoutParams(-1, 0, 1f))
         page.addView(label(
-            "✋ açık el: imleç · 👌 baş+işaret: tık, tut: sürükle · baş+orta: sağ tık · baş+yüzük: çift tık\n" +
-                "✌ iki parmak: kaydır · 🤏 diğer 3 parmak kapalıyken aç/kapa: yakınlaştır · ✊ yumruk: dur · 👍 oynat/duraklat", 12f
+            "☝ işaret parmağı: imleç · 👌 baş+işaret: tık, tut: sürükle · baş+orta: sağ tık · baş+yüzük: çift tık\n" +
+                "✌ iki parmak: kaydır · 🤟 baş+işaret+serçe, aç/kapa: yakınlaştır · ✊ yumruk: dur · 👍 oynat/duraklat", 12f
         ))
         return page
     }

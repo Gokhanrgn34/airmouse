@@ -67,10 +67,12 @@ class HandGestures(
         val now = SystemClock.uptimeMillis()
         val seen = when {
             folded && d(4, 5) / size > 0.9f && y(4) < y(5) - size * 0.5f && d(8, 0) < d(5, 0) * 1.2f -> Pose.BEGEN
+            // Baş + işaret birleşti (diğer parmaklar açık ya da kapalı olabilir)
+            touching(8, pose == Pose.SOL) && d(8, 0) > d(5, 0) * (if (pose == Pose.SOL) 1.0f else 1.15f) -> Pose.SOL
             folded && d(8, 0) < d(5, 0) * 1.1f -> Pose.DUR
+            // Baş + işaret + serçe açık: yakınlaştırma
+            pinky && !middle && !ring && (pose == Pose.ZOOM || (open(8) && thumbIndex > 0.7f)) -> Pose.ZOOM
             pinky && !middle && !ring && !open(8) -> Pose.GERI
-            folded && (thumbIndex > 0.45f || pose == Pose.ZOOM) -> Pose.ZOOM
-            !folded && touching(8, pose == Pose.SOL) -> Pose.SOL
             !folded && touching(12, pose == Pose.SAG) -> Pose.SAG
             !folded && touching(16, pose == Pose.CIFT) -> Pose.CIFT
             open(8) && middle && !ring && !pinky -> Pose.KAYDIR
@@ -171,12 +173,12 @@ class HandGestures(
         }
         message(
             when (next) {
-                Pose.IMLEC -> "✋ İmleç"
+                Pose.IMLEC -> "☝ İmleç"
                 Pose.SOL -> "👌 Sol tık (tutarsan sürükler)"
                 Pose.SAG -> "Sağ tık"
                 Pose.CIFT -> "Çift tık"
                 Pose.KAYDIR -> "✌ Kaydırma"
-                Pose.ZOOM -> "🤏 Yakınlaştır / uzaklaştır"
+                Pose.ZOOM -> "🤟 Yakınlaştır / uzaklaştır"
                 Pose.DUR -> "✊ Duraklatıldı"
                 Pose.BEGEN -> "👍 Bekle…"
                 Pose.GERI -> "🤙 Serçe parmak: geri…"

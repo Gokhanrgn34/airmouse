@@ -10,12 +10,12 @@ Bilgisayara / telefona / tablete / TV'ye program kurmak gerekmez.
 ## Kamerayla el kontrolü (telefon, "Kamera" sekmesi)
 | Hareket | İşlev |
 |---|---|
-| Açık el | İmleç |
+| İşaret parmağı (ya da açık el) | İmleç |
 | Baş + işaret parmağı | Sol tık, tutarsan sürükle |
 | Baş + orta | Sağ tık |
 | Baş + yüzük | Çift tık |
 | İki parmak (✌) | Kaydırma |
-| Diğer 3 parmak kapalı, baş-işaret aç/kapa | Yakınlaştır / uzaklaştır |
+| Baş + işaret + serçe açık, baş-işaret aç/kapa | Yakınlaştır / uzaklaştır |
 | Yumruk | Duraklat (elini yeniden konumlandır) |
 | Başparmak yukarı | Oynat / duraklat |
 | Açık eli hızlı savur (ayarlardan açılır) | Ok tuşları / görev görünümü / masaüstü |
