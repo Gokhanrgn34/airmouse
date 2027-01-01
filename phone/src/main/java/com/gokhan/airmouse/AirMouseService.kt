@@ -18,9 +18,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import com.google.android.gms.wearable.MessageClient
-import com.google.android.gms.wearable.MessageEvent
-import com.google.android.gms.wearable.Wearable
+import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -28,7 +26,7 @@ import kotlin.math.hypot
  * Saatten gelen komutları bu telefonda uygular: ekranda imleç gösterir,
  * dokunma ve kaydırma yapar. Ekran içeriğini okumaz.
  */
-class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedListener {
+class AirMouseService : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var windows: WindowManager
     private var cursor: View? = null
@@ -54,31 +52,81 @@ class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedL
 
     override fun onServiceConnected() {
         windows = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        Wearable.getMessageClient(this).addListener(this)
+        instance = this
     }
 
     override fun onDestroy() {
-        Wearable.getMessageClient(this).removeListener(this)
-        removeCursor()
+        instance = null
+        hideAll()
         super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
-    override fun onMessageReceived(event: MessageEvent) {
-        if (event.path == "/ping") {
-            Wearable.getMessageClient(this).sendMessage(event.sourceNodeId, "/pong", ByteArray(0))
-            showCursor()
-            return
-        }
-        val d = event.data
-        if (event.path != "/hid" || d.isEmpty()) return
+    private var modifiers = 0
+    private var info: TextView? = null
+    private val hideInfo = Runnable { removeInfo() }
+
+    /** İlk bayt rapor türü (1 fare, 2 klavye, 3 medya), gerisi HID raporu. */
+    fun handle(d: ByteArray) {
+        if (d.isEmpty()) return
         when (d[0].toInt()) {
             1 -> if (d.size >= 8) mouse(d)
-            2 -> if (d.size >= 4) key(d[3].toInt())
+            2 -> if (d.size >= 4) {
+                modifiers = d[1].toInt()
+                key(d[3].toInt())
+            }
             3 -> if (d.size >= 3) media((d[1].toInt() and 0xFF) or ((d[2].toInt() and 0xFF) shl 8))
         }
+    }
+
+    /** Ekranın üstünde algılanan hareketi gösterir. */
+    fun showInfo(text: String) {
+        main.removeCallbacks(hideInfo)
+        main.postDelayed(hideInfo, 2500)
+        info?.let {
+            if (it.text != text) it.text = text
+            return
+        }
+        val view = TextView(this)
+        view.text = text
+        view.setTextColor(Color.WHITE)
+        view.setBackgroundColor(0xB0000000.toInt())
+        view.setPadding(24, 8, 24, 8)
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT
+        )
+        params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        params.y = 80
+        windows.addView(view, params)
+        info = view
+    }
+
+    private fun removeInfo() {
+        info?.let { windows.removeView(it) }
+        info = null
+    }
+
+    fun hideAll() {
+        removeCursor()
+        removeInfo()
+    }
+
+    /** Ctrl + tekerlek = iki parmakla yakınlaştırma. */
+    private fun zoom(inward: Boolean) {
+        val cx = x.coerceIn(width * 0.3f, width * 0.7f)
+        val cy = y.coerceIn(height * 0.3f, height * 0.7f)
+        val from = width * if (inward) 0.08f else 0.24f
+        val to = width * if (inward) 0.24f else 0.08f
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path(cx - from, cy, cx - to, cy), 0, 200))
+            .addStroke(GestureDescription.StrokeDescription(path(cx + from, cy, cx + to, cy), 0, 200))
+            .build()
+        dispatchGesture(gesture, null, null)
     }
 
     private fun mouse(d: ByteArray) {
@@ -101,6 +149,10 @@ class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedL
         if (went(4)) performGlobalAction(GLOBAL_ACTION_HOME)
         buttons = pressed
 
+        if (modifiers and 1 != 0 && d[6].toInt() != 0) {
+            zoom(d[6] > 0)
+            return
+        }
         wheel += d[6].toInt()
         pan += d[7].toInt()
         if ((wheel != 0 || pan != 0) && SystemClock.uptimeMillis() > scrollBusyUntil) {
@@ -156,6 +208,11 @@ class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedL
     }
 
     private fun key(code: Int) {
+        if (code != 0 && modifiers and 8 != 0) {
+            if (code == 0x2B) performGlobalAction(GLOBAL_ACTION_RECENTS)
+            if (code == 0x07) performGlobalAction(GLOBAL_ACTION_HOME)
+            return
+        }
         when (code) {
             0x4E, 0x4F -> swipe(width * 0.8f, height / 2, width * 0.2f, height / 2, 200) // sonraki
             0x4B, 0x50 -> swipe(width * 0.2f, height / 2, width * 0.8f, height / 2, 200) // önceki
@@ -192,7 +249,8 @@ class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedL
         height = m.heightPixels.toFloat()
     }
 
-    private fun showCursor() {
+    fun showCursor() {
+        if (!::windows.isInitialized) return
         main.removeCallbacks(hide)
         main.postDelayed(hide, 10_000)
         if (cursor != null) return
@@ -221,5 +279,10 @@ class AirMouseService : AccessibilityService(), MessageClient.OnMessageReceivedL
     private fun removeCursor() {
         cursor?.let { windows.removeView(it) }
         cursor = null
+    }
+
+    companion object {
+        var instance: AirMouseService? = null
+            private set
     }
 }

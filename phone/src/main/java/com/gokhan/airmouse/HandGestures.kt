@@ -12,8 +12,12 @@ import kotlin.math.hypot
  * MediaPipe'ın 21 el noktasını fare hareketlerine çevirir.
  * 0 bilek, 4 baş parmak, 8 işaret, 12 orta, 16 yüzük, 20 serçe ucu.
  */
-class HandGestures(context: Context, private val message: (String) -> Unit) {
-    private enum class Pose { YOK, IMLEC, SOL, SAG, CIFT, KAYDIR, ZOOM, DUR, BEGEN }
+class HandGestures(
+    context: Context,
+    private val onPhone: Boolean = false,
+    private val message: (String) -> Unit
+) {
+    private enum class Pose { YOK, IMLEC, SOL, SAG, CIFT, KAYDIR, ZOOM, DUR, BEGEN, GERI }
 
     private val prefs = Prefs(context)
     private var pose = Pose.YOK
@@ -28,6 +32,7 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
     private var zoomLast = 0f
     private var zoomSum = 0f
     private var liked = false
+    private var lastPoint = 0
     private var lastSwipe = 0L
     private var lastTime = 0L
 
@@ -63,6 +68,7 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
         val seen = when {
             folded && d(4, 5) / size > 0.9f && y(4) < y(5) - size * 0.5f && d(8, 0) < d(5, 0) * 1.2f -> Pose.BEGEN
             folded && d(8, 0) < d(5, 0) * 1.1f -> Pose.DUR
+            pinky && !middle && !ring && !open(8) -> Pose.GERI
             folded && (thumbIndex > 0.45f || pose == Pose.ZOOM) -> Pose.ZOOM
             !folded && touching(8, pose == Pose.SOL) -> Pose.SOL
             !folded && touching(12, pose == Pose.SAG) -> Pose.SAG
@@ -78,9 +84,12 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
         }
         if (frames >= 2 && candidate != pose) change(candidate, now)
 
-        // İmleç işaret parmağının kökünü izler: tıklarken yerinden oynamaz
-        val px = x(5)
-        val py = y(5)
+        // İmleç işaret parmağının ucunu izler; tık/sürükleme sırasında kökünü
+        val point = if (pose == Pose.IMLEC) 8 else 5
+        if (point != lastPoint) hasLast = false
+        lastPoint = point
+        val px = x(point)
+        val py = y(point)
         val dt = ((now - lastTime) / 1000f).coerceIn(0.01f, 0.2f)
         lastTime = now
         var dx = if (hasLast) px - lastX else 0f
@@ -95,12 +104,12 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
 
         // Açık elle çok hızlı savurma
         val openHand = open(8) && middle && ring && pinky
-        if (prefs.bool("elSavurma", false) && openHand && pose == Pose.IMLEC && now - lastSwipe > 900) {
+        if ((onPhone || prefs.bool("elSavurma", false)) && openHand && pose == Pose.IMLEC && now - lastSwipe > 900) {
             val vx = dx / dt
             val vy = dy / dt
             if (abs(vx) > 1.6f || abs(vy) > 1.8f) {
                 lastSwipe = now
-                if (abs(vx) > abs(vy)) Hid.key(if (vx > 0) Keys.RIGHT else Keys.LEFT)
+                if (abs(vx) > abs(vy)) Hid.key(if ((vx > 0) != onPhone) Keys.RIGHT else Keys.LEFT)
                 else if (vy < 0) Hid.key(Keys.TAB, Keys.WIN)
                 else Hid.key(Keys.letter('d'), Keys.WIN)
                 message("Savurma")
@@ -112,9 +121,14 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
         val gain = 2400f * prefs.float("kameraHiz", 1f)
         when (pose) {
             // Tık anında titreme imleci kaçırmasın diye sürükleme kısa gecikmeyle başlar
-            Pose.IMLEC -> if (!still) Hid.move(smoothX * gain, smoothY * gain)
+            // Parmaklar birbirine yaklaşırken imleç donar, tık hedefe isabet eder
+            Pose.IMLEC -> if (!still && thumbIndex > 0.5f) Hid.move(smoothX * gain, smoothY * gain)
             Pose.SOL -> if (!still && now - poseStart > 300) Hid.move(smoothX * gain, smoothY * gain)
-            Pose.KAYDIR -> if (!still) Hid.scroll(-smoothY * 40f, smoothX * 40f)
+            Pose.KAYDIR -> if (!still) {
+                // Telefonda içerik eli takip eder
+                val way = if (onPhone) -1f else 1f
+                Hid.scroll(-smoothY * 40f * way, smoothX * 40f * way)
+            }
             Pose.ZOOM -> {
                 if (zoomLast < 0f) zoomLast = thumbIndex
                 zoomSum += thumbIndex - zoomLast
@@ -130,6 +144,11 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
                 liked = true
                 Hid.media(0xCD)
                 message("👍 Oynat / duraklat")
+            }
+            Pose.GERI -> if (!liked && now - poseStart > 600) {
+                liked = true
+                Hid.media(0x224)
+                message("Geri")
             }
             else -> {}
         }
@@ -160,6 +179,7 @@ class HandGestures(context: Context, private val message: (String) -> Unit) {
                 Pose.ZOOM -> "🤏 Yakınlaştır / uzaklaştır"
                 Pose.DUR -> "✊ Duraklatıldı"
                 Pose.BEGEN -> "👍 Bekle…"
+                Pose.GERI -> "🤙 Serçe parmak: geri…"
                 Pose.YOK -> ""
             }
         )

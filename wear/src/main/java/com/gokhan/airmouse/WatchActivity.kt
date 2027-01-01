@@ -168,6 +168,10 @@ class WatchActivity : Activity() {
         Hid.release(Hid.LEFT)
         when (name) {
             "ana" -> list(Hid.status, listOf(
+                Item("📱 Telefonumu kontrol et") {
+                    prefs.set("telefonModu", true)
+                    PhoneLink.connect(this)
+                },
                 Item("🖱 Hava Faresi") { show("hava") },
                 Item("Touchpad") { show("pad") },
                 Item("Medya") { show("medya") },

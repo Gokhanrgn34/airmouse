@@ -20,6 +20,11 @@ Bilgisayara / telefona / tablete / TV'ye program kurmak gerekmez.
 | Başparmak yukarı | Oynat / duraklat |
 | Açık eli hızlı savur (ayarlardan açılır) | Ok tuşları / görev görünümü / masaüstü |
 
+## Elle bu telefonu kontrol (arka planda)
+Erişilebilirlik iznini açın, "Kamera" sekmesinde "BU TELEFONU elle kontrol et" düğmesine basın.
+Telefon dik durmalı. 🤙 (yalnız serçe parmak) geri; açık eli savurmak kaydırır / son uygulamalar / ana ekran.
+Durdurmak için bildirimdeki "Durdur".
+
 ## İlk bağlantı
 1. Uygulamayı açın, Bluetooth iznini verin, "Cihazlar" > "Yeni cihaz eşleştir".
 2. Bilgisayarda / diğer telefonda Bluetooth > yeni cihaz ekle > telefonunuzu (veya saatinizi) seçin.

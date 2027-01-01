@@ -29,20 +29,27 @@ object PhoneLink : MessageClient.OnMessageReceivedListener {
             it.removeListener(this)
             it.addListener(this)
         }
+        node = null
+        main.removeCallbacks(noAnswer)
         Wearable.getNodeClient(app).connectedNodes
             .addOnSuccessListener { nodes ->
-                node = (nodes.firstOrNull { it.isNearby } ?: nodes.firstOrNull())?.id
-                if (node == null) Hid.relayStatus("Telefon bulunamadı")
+                if (nodes.isEmpty()) Hid.relayStatus("Saat telefona bağlı değil")
                 else {
-                    Hid.relayStatus("Telefonda izni açın")
-                    send("/ping", ByteArray(0))
+                    Hid.relayStatus("Telefon yanıtı bekleniyor…")
+                    nodes.forEach { client?.sendMessage(it.id, "/ping", ByteArray(0)) }
+                    main.postDelayed(noAnswer, 5000)
                 }
             }
-            .addOnFailureListener { Hid.relayStatus("Telefona ulaşılamadı") }
+            .addOnFailureListener { Hid.relayStatus("Hata: ${it.message}") }
     }
 
+    private val noAnswer = Runnable { Hid.relayStatus("Yanıt yok: telefonda uygulamayı aç/güncelle") }
+
     override fun onMessageReceived(event: MessageEvent) {
-        if (event.path == "/pong") Hid.relayStatus("Bağlı: telefonum")
+        if (event.path != "/pong" && event.path != "/kapali") return
+        main.removeCallbacks(noAnswer)
+        node = event.sourceNodeId
+        Hid.relayStatus(if (event.path == "/pong") "Bağlı: telefonum" else "Telefonda erişilebilirlik izni kapalı")
     }
 
     private fun send(path: String, data: ByteArray) {

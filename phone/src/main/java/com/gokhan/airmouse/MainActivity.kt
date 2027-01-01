@@ -282,6 +282,27 @@ class MainActivity : Activity() {
             page.addView(button("Kamera izni ver") { requestPermissions(arrayOf(Manifest.permission.CAMERA), 2) })
             return page
         }
+        val background = button(
+            if (CameraService.running) "⏹ Arka plan el kontrolünü durdur" else "▶ BU TELEFONU elle kontrol et (arka planda)"
+        ) {
+            if (CameraService.running) {
+                CameraService.stop(this)
+                body.postDelayed({ if (tab == 2) show(2) }, 300)
+            } else if (AirMouseService.instance == null) {
+                Toast.makeText(this, "Önce Air Mouse erişilebilirlik iznini açın", Toast.LENGTH_LONG).show()
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } else {
+                handCamera?.stop()
+                CameraService.start(this)
+                moveTaskToBack(true)
+            }
+        }
+        page.addView(background, LinearLayout.LayoutParams(-1, dp(56)))
+        if (CameraService.running) {
+            page.addView(label("El kontrolü arka planda çalışıyor. Telefonu dik tut, elini ön kameraya göster.\n" +
+                "🤙 yalnız serçe parmak: geri · açık eli savur: kaydır / son uygulamalar / ana ekran"))
+            return page
+        }
         val info = label("Kamera açılıyor…", 18f)
         info.gravity = Gravity.CENTER
         page.addView(info)
@@ -434,6 +455,17 @@ class MainActivity : Activity() {
                 motion.stop()
                 Toast.makeText(this, "Kalibrasyon tamam", Toast.LENGTH_SHORT).show()
             }
+        })
+        val watchTime = getSharedPreferences("ayarlar", MODE_PRIVATE).getLong("saatSonMesaj", 0L)
+        page.addView(label(
+            "Telefon kontrol izni: " + (if (AirMouseService.instance != null) "AÇIK" else "KAPALI") +
+                "\nSaatten son mesaj: " + (if (watchTime == 0L) "hiç gelmedi"
+            else "${(System.currentTimeMillis() - watchTime) / 1000} sn önce")
+        ))
+        page.addView(button("İmleci sına (ekranda nokta görünmeli)") {
+            val service = AirMouseService.instance
+            if (service == null) Toast.makeText(this, "İzin kapalı", Toast.LENGTH_SHORT).show()
+            else service.showCursor()
         })
         page.addView(button("Saatten bu telefonu kontrol: izni aç") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
