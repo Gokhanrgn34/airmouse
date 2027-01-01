@@ -33,7 +33,7 @@ class HandCamera(context: Context, private val message: (String) -> Unit) :
 
     private val main = Handler(Looper.getMainLooper())
     private val preview = TextureView(context)
-    private val gestures = HandGestures(context, message)
+    private val gestures = HandGestures(context, false, message)
     private var points: List<Pair<Float, Float>> = emptyList()
     private val dots = object : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.GREEN }
